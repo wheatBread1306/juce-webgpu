@@ -1,5 +1,17 @@
 #include "WebGPUDevice.h"
 
+// Backends wgpu is allowed to load. Override by defining JUCE_WEBGPU_BACKENDS
+// (a WGPUInstanceBackend bitmask) before this file is compiled.
+#ifndef JUCE_WEBGPU_BACKENDS
+ #if JUCE_WINDOWS
+  #define JUCE_WEBGPU_BACKENDS WGPUInstanceBackend_DX12
+ #elif JUCE_MAC || JUCE_IOS
+  #define JUCE_WEBGPU_BACKENDS WGPUInstanceBackend_Metal
+ #else
+  #define JUCE_WEBGPU_BACKENDS WGPUInstanceBackend_Vulkan
+ #endif
+#endif
+
 namespace webgpu
 {
     Device::Device()
@@ -12,7 +24,18 @@ namespace webgpu
         }, nullptr);
        #endif
 
-        instance.reset(wgpuCreateInstance(nullptr));
+        // Enable only the platform's native backend. With all backends enabled, wgpu
+        // also initialises Vulkan (vulkan-1.dll and every installed ICD) and GL
+        // (opengl32/ICD drivers) on Windows, which costs a lot of memory per process.
+        WGPUInstanceExtras extras{};
+        extras.chain.sType = static_cast<WGPUSType>(WGPUSType_InstanceExtras);
+        extras.backends = JUCE_WEBGPU_BACKENDS;
+        extras.flags = WGPUInstanceFlag_Default;
+
+        WGPUInstanceDescriptor instanceDescriptor = WGPU_INSTANCE_DESCRIPTOR_INIT;
+        instanceDescriptor.nextInChain = &extras.chain;
+
+        instance.reset(wgpuCreateInstance(&instanceDescriptor));
         if (!instance)
         {
             DBG("webgpu::Device: wgpuCreateInstance failed");
