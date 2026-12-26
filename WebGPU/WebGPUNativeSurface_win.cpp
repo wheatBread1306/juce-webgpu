@@ -46,19 +46,32 @@ namespace webgpu
         {
             static const juce::String name = "WebGPUSurface_" + juce::String::toHexString(reinterpret_cast<juce::pointer_sized_int>(moduleInstance()));
             static const std::wstring wide = name.toWideCharPointer();
-            static const bool registered = []
+
+            // Windows keeps a DLL's classes after unloading it. A DLL loaded later at the same address would get the old, dangling window procedure.
+            struct Registration final
             {
-                WNDCLASSEXW wc{};
-                wc.cbSize = sizeof(wc);
-                wc.style = CS_OWNDC;
-                wc.lpfnWndProc = surfaceWndProc;
-                wc.hInstance = moduleInstance();
-                wc.hCursor = nullptr;
-                wc.hbrBackground = nullptr;
-                wc.lpszClassName = wide.c_str();
-                return RegisterClassExW(&wc) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
-            }();
-            return registered ? wide.c_str() : nullptr;
+                Registration()
+                {
+                    WNDCLASSEXW wc{};
+                    wc.cbSize = sizeof(wc);
+                    wc.style = CS_OWNDC;
+                    wc.lpfnWndProc = surfaceWndProc;
+                    wc.hInstance = moduleInstance();
+                    wc.hCursor = nullptr;
+                    wc.hbrBackground = nullptr;
+                    wc.lpszClassName = wide.c_str();
+                    succeeded = RegisterClassExW(&wc) != 0;
+                }
+                ~Registration()
+                {
+                    if (succeeded)
+                        UnregisterClassW(wide.c_str(), moduleInstance());
+                }
+
+                bool succeeded = false;
+            };
+            static const Registration registration;
+            return registration.succeeded ? wide.c_str() : nullptr;
         }
 
         class ScopedDpiAwarenessOf final

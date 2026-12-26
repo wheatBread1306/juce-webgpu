@@ -58,7 +58,7 @@ include(FetchContent)
 FetchContent_Declare(
     juce_webgpu
     GIT_REPOSITORY https://github.com/wheatBread1306/juce-webgpu.git
-    GIT_TAG        v0.1.0
+    GIT_TAG        v0.1.3
     GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(juce_webgpu)
@@ -83,6 +83,9 @@ The wgpu-native release can be changed with:
 ```sh
 cmake -DJUCE_WEBGPU_WGPU_TAG=v29.0.1.1 ...
 ```
+
+The download of the default release is checked against a SHA-256 hash. Other
+releases are not checked, and CMake prints a warning.
 
 ### Local development
 
