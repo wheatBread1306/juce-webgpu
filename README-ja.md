@@ -56,7 +56,7 @@ include(FetchContent)
 FetchContent_Declare(
     juce_webgpu
     GIT_REPOSITORY https://github.com/wheatBread1306/juce-webgpu.git
-    GIT_TAG        v0.1.0
+    GIT_TAG        v0.1.3
     GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(juce_webgpu)
@@ -82,6 +82,9 @@ endif()
 ```sh
 cmake -DJUCE_WEBGPU_WGPU_TAG=v29.0.1.1 ...
 ```
+
+既定のリリースは、ダウンロード後にSHA-256で検証します。ほかのリリースは検証せず、
+CMakeが警告を出します。
 
 ### ローカルでの開発
 
